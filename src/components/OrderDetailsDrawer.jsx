@@ -60,7 +60,9 @@ const OrderDetailsDrawer = ({ open, onClose, initialOrder }) => {
   const fetchDetails = async (id) => {
     setLoading(true);
     try {
-      const response = await api.get(`/orders/${id}`);
+      // In the multi-store view, ask the order's own store (the list has no single store header).
+      const storeId = initialOrder?.store_id ?? initialOrder?.storeId;
+      const response = await api.get(`/orders/${id}`, storeId != null ? { storeId } : undefined);
       setDetails(response.data);
     } catch (error) {
       console.error('Failed to fetch order details', error);

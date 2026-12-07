@@ -6,11 +6,13 @@ import {
   ReloadOutlined,
   TransactionOutlined,
   DownloadOutlined,
+  PrinterOutlined,
 } from '@ant-design/icons';
 import api from '../api';
 import OrderDetailsDrawer from '../components/OrderDetailsDrawer';
 import { formatIst, formatInr, getKotCode, getOrderType, getPaymentType } from '../utils/orderFields';
 import { formatApiError } from '../utils/formatApiError';
+import { printOrderBill } from '../utils/billPrint';
 import { useDashboardPeriod } from '../context/DashboardPeriodContext';
 import { useStoreView } from '../context/StoreViewContext';
 import { downloadCsv, toCsv } from '../utils/csv';
@@ -33,6 +35,7 @@ const TransactionsPage = () => {
   const [searchText, setSearchText] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [printingId, setPrintingId] = useState(null);
   const [sortField, setSortField] = useState('created_at');
   const [sortOrder, setSortOrder] = useState('desc');
   const [filters, setFilters] = useState({
@@ -80,7 +83,8 @@ const TransactionsPage = () => {
         setData(
           content.map((row) => ({
             ...row,
-            orderRefId: row.orderRefId || row.order_id || row.id || '—',
+            // Multi-store rows (/admin/transactions) name it orderId.
+            orderRefId: row.orderRefId || row.orderId || row.order_id || row.id || '—',
             createdAt: row.createdAt || row.created_at,
             amount: row.amount ?? row.total_amount ?? row.totalAmount ?? 0,
           }))
@@ -119,6 +123,19 @@ const TransactionsPage = () => {
       setSortField(field);
       setSortOrder(order);
       fetchData(newPagination.current, newPagination.pageSize, searchText, field, order);
+    }
+  };
+
+  /** Opens the browser print dialog with this order's bill (any printer on this computer). */
+  const printBill = async (record) => {
+    setPrintingId(record.orderRefId);
+    try {
+      await printOrderBill(record);
+    } catch (error) {
+      console.error('Print bill failed', error);
+      message.error(error?.response ? formatApiError(error) : error?.message || 'Could not print the bill');
+    } finally {
+      setPrintingId(null);
     }
   };
 
@@ -237,20 +254,33 @@ const TransactionsPage = () => {
     {
       title: '',
       key: 'action',
-      width: 140,
+      width: 270,
       align: 'right',
       render: (_, record) => (
-        <Button
-          type="primary"
-          icon={<EyeOutlined />}
-          onClick={() => {
-            setSelectedOrder(record);
-            setDrawerOpen(true);
-          }}
-          style={{ borderRadius: 8, fontWeight: 600 }}
-        >
-          View details
-        </Button>
+        <Space size={8}>
+          <Tooltip title="Print this bill on any printer connected to this computer">
+            <Button
+              icon={<PrinterOutlined />}
+              loading={printingId === record.orderRefId}
+              disabled={printingId !== null && printingId !== record.orderRefId}
+              onClick={() => printBill(record)}
+              style={{ borderRadius: 8, fontWeight: 600 }}
+            >
+              Print bill
+            </Button>
+          </Tooltip>
+          <Button
+            type="primary"
+            icon={<EyeOutlined />}
+            onClick={() => {
+              setSelectedOrder(record);
+              setDrawerOpen(true);
+            }}
+            style={{ borderRadius: 8, fontWeight: 600 }}
+          >
+            View details
+          </Button>
+        </Space>
       ),
     },
   ];
@@ -396,7 +426,7 @@ const TransactionsPage = () => {
               showSizeChanger: true,
             }}
             onChange={handleTableChange}
-            scroll={{ x: 960 }}
+            scroll={{ x: 1090 }}
           />
         </Card>
       </Spin>
