@@ -80,7 +80,8 @@ const TransactionsPage = () => {
         setData(
           content.map((row) => ({
             ...row,
-            orderRefId: row.orderRefId || row.order_id || row.id || '—',
+            // Multi-store rows (/admin/transactions) name it orderId.
+            orderRefId: row.orderRefId || row.orderId || row.order_id || row.id || '—',
             createdAt: row.createdAt || row.created_at,
             amount: row.amount ?? row.total_amount ?? row.totalAmount ?? 0,
           }))

@@ -52,7 +52,10 @@ api.interceptors.request.use((config) => {
   const fromEnv = String(import.meta.env.VITE_DEFAULT_STORE_ID ?? '').trim();
   const storeId = (fromStorage && String(fromStorage).trim()) || fromEnv;
 
-  if (viewMode !== 'multi' && storeId && shouldAttachStoreHeader(config.url)) {
+  if (config.storeId != null && config.storeId !== '') {
+    // A request about one store's record (e.g. a bill reprint from the multi-store list).
+    headers['X-Store-Id'] = String(config.storeId);
+  } else if (viewMode !== 'multi' && storeId && shouldAttachStoreHeader(config.url)) {
     headers['X-Store-Id'] = storeId;
   } else if (headers['X-Store-Id']) {
     delete headers['X-Store-Id'];
