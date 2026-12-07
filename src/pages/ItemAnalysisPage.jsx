@@ -66,6 +66,10 @@ const ItemAnalysisPage = () => {
           setItemsSummary({
             totalItemsSold: response.data.total_items_sold || 0,
             uniqueItems: response.data.unique_items || 0,
+            // Older servers send no dine-in / takeaway split; the page then shows "—", not zeros.
+            hasSplit: 'dine_in_items_sold' in response.data,
+            dineInItemsSold: response.data.dine_in_items_sold || 0,
+            takeawayItemsSold: response.data.takeaway_items_sold || 0,
           });
         }
       } catch (err) {
@@ -143,6 +147,22 @@ const ItemAnalysisPage = () => {
       sorter: (a, b) => a.total_quantity - b.total_quantity,
       defaultSortOrder: 'descend',
       render: (val) => <Tag color="orange" style={{ fontWeight: 600 }}>{val}</Tag>,
+    },
+    {
+      title: 'Dine-in',
+      dataIndex: 'dine_in_quantity',
+      key: 'dine_in_quantity',
+      sorter: (a, b) => (a.dine_in_quantity || 0) - (b.dine_in_quantity || 0),
+      align: 'right',
+      render: (val) => (itemsSummary?.hasSplit ? <Text strong style={{ color: brand.ink }}>{val ?? 0}</Text> : '—'),
+    },
+    {
+      title: 'Takeaway',
+      dataIndex: 'takeaway_quantity',
+      key: 'takeaway_quantity',
+      sorter: (a, b) => (a.takeaway_quantity || 0) - (b.takeaway_quantity || 0),
+      align: 'right',
+      render: (val) => (itemsSummary?.hasSplit ? <Text strong style={{ color: brand.ink }}>{val ?? 0}</Text> : '—'),
     },
     {
       title: 'Revenue',
@@ -285,6 +305,12 @@ const ItemAnalysisPage = () => {
             <Title level={3} style={{ margin: 0, color: brand.ink, fontWeight: 800 }}>
               {itemsSummary?.totalItemsSold ?? 0}
             </Title>
+            {itemsSummary?.hasSplit && (
+              <Text type="secondary" style={{ display: 'block', marginTop: 6 }}>
+                <Text strong style={{ color: brand.ink }}>{itemsSummary.dineInItemsSold}</Text> dine-in ·{' '}
+                <Text strong style={{ color: brand.ink }}>{itemsSummary.takeawayItemsSold}</Text> takeaway
+              </Text>
+            )}
           </Card>
         </Col>
         <Col xs={24} sm={12}>
